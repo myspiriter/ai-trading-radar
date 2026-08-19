@@ -1,0 +1,19 @@
+{
+  "version": "1.0",
+  "weights": {
+    "technical": 0.17,
+    "chip": 0.16,
+    "institutional": 0.12,
+    "whale": 0.12,
+    "event": 0.18,
+    "trend": 0.1,
+    "market": 0.08,
+    "historical_similarity": 0.07
+  },
+  "rules": {
+    "buy_score_min": 85,
+    "historical_win_rate_min": 60,
+    "heat_limit": 88,
+    "heat_penalty_start": 75
+  }
+}
