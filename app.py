@@ -218,7 +218,7 @@ def zh_warrant_table(df: pd.DataFrame) -> pd.DataFrame:
 
     return x
 
-st.set_page_config(page_title="個人版權證雷達", page_icon="📡", layout="wide")
+st.set_page_config(page_title="個人版權證雷達 V7.2", page_icon="📡", layout="wide")
 
 @st.cache_data(ttl=900, show_spinner=False)
 def load_hist(code: str):
@@ -1254,9 +1254,12 @@ def build_unified_ai_ranking(base: pd.DataFrame, weights: dict) -> pd.DataFrame:
     return out.sort_values("AI總分",ascending=False).reset_index(drop=True)
 
 
+APP_VERSION = "V7.2"
+APP_BUILD = "交易日同步・KD修正・高速掃描版"
+
 cfg = load_cfg()
-st.title("📡 V7 AI PRO 統一台股／權證雷達")
-st.caption("V7.0｜AI 操盤＋個人版權證雷達正式合併｜所有推薦共用同一份真實市場掃描資料")
+st.title(f"📡 個人版台股權證雷達 {APP_VERSION}")
+st.caption(f"{APP_VERSION}｜{APP_BUILD}")
 st.caption("全市場策略掃描 → 資料健康檢查 → 盤中行情覆蓋 → 今日推薦 → 最佳權證。策略底稿使用 TWSE 公開資料；盤中行情以 TWSE 市況資訊做最佳努力覆蓋，仍請下單前以券商報價確認。")
 
 # 先抓市場與權證資料，建立每日動態股票池
