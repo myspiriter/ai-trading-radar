@@ -1100,7 +1100,7 @@ def validation_summary(df, horizon_col):
 
 
 
-@st.cache_data(ttl=1800, show_spinner=False)
+@st.cache_data(ttl=300, show_spinner=False)
 def kd_decline_for_code(code):
     try:
         return kd_decline_signal_v617(load_hist(str(code)))
@@ -1112,13 +1112,17 @@ def kd_decline_for_code(code):
         }
 
 @st.cache_data(ttl=1800, show_spinner=False)
-def build_kd_decline_ranking(stock_records):
+def build_kd_decline_ranking(stock_records, expected_trade_date=""):
     rows = []
     for rr in stock_records:
         code = str(rr.get("code","")).strip()
         if not code or not re.fullmatch(r"\d{4}", code):
             continue
         d = kd_decline_for_code(code)
+        data_date = str(d.get("資料日期","") or "")
+        # 資料日期不等於本次市場最新交易日：直接排除，避免舊資料誤判連跌
+        if expected_trade_date and data_date and data_date != expected_trade_date:
+            continue
         if d.get("符合條件", False):
             rows.append({"code":code, "name":rr.get("name",""), **d})
 
@@ -1272,6 +1276,13 @@ if not all_stocks.empty:
         market_mode = str(all_stocks["source_mode"].dropna().iloc[0])
     if "fetched_at" in all_stocks.columns and all_stocks["fetched_at"].notna().any():
         market_fetched_at = str(all_stocks["fetched_at"].dropna().iloc[0])
+
+# V7.2：統一最新交易日，過期備援不得進入「連跌」排行
+EXPECTED_TRADE_DATE = ""
+if not all_stocks.empty and "trade_date" in all_stocks.columns:
+    _td = pd.to_datetime(all_stocks["trade_date"], errors="coerce").dropna()
+    if not _td.empty:
+        EXPECTED_TRADE_DATE = _td.max().date().isoformat()
 
 if not all_stocks.empty:
     for _, r in all_stocks[["code","name"]].dropna().iterrows():
@@ -1428,7 +1439,7 @@ with st.spinner("掃描市場過熱股票…"):
 
 with st.spinner("掃描全市場連跌＋3K-2D負值股票…"):
     _kd_records = all_stocks[["code","name"]].to_dict("records") if all_stocks is not None and not all_stocks.empty else []
-    kd_decline_ranking = build_kd_decline_ranking(_kd_records)
+    kd_decline_ranking = build_kd_decline_ranking(_kd_records, EXPECTED_TRADE_DATE)
 
 # 固定關注股另外計算，不受每日 TOP 排名限制
 with st.spinner("更新我的關注股…"):
@@ -1862,6 +1873,8 @@ with TAB_EVENT:
 with TAB_KD:
     st.subheader("📉 全市場連跌＋3K-2D負值雷達")
     st.caption("條件：收盤價連跌至少3個交易日，而且 3K－2D < 0。")
+    if EXPECTED_TRADE_DATE:
+        st.caption(f"統一資料基準日：{EXPECTED_TRADE_DATE}｜舊日期備援自動排除。")
 
     if kd_decline_ranking is None or kd_decline_ranking.empty:
         st.success("目前全市場沒有同時符合「連跌≥3日＋3K－2D<0」的股票。")
@@ -1877,6 +1890,7 @@ with TAB_KD:
             "3K-2D": _kd["3K-2D"],
             "KD狀態": _kd["KD狀態"],
             "超賣狀態": _kd["超賣狀態"],
+            "資料日期": _kd["資料日期"] if "資料日期" in _kd.columns else "—",
             "最新收盤": _kd["最新收盤"],
         })
         st.dataframe(_kdshow, width="stretch", hide_index=True)
